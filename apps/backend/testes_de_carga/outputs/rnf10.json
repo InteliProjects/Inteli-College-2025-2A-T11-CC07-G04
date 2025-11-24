@@ -1,0 +1,46 @@
+{
+  "test_info": {
+    "test_name": "RNF10 - Coleta de métricas de desempenho e uso",
+    "duration": 302.336114779,
+    "timestamp": "2025-09-12T02:48:19.297Z",
+    "test_description": "Validação da capacidade de coletar e analisar métricas de performance do sistema"
+  },
+  "performance_metrics": {
+    "response_times": {
+      "avg": 10.013813937738842,
+      "p50": 0,
+      "p90": 11.856527400000003,
+      "p95": 14.233274049999997,
+      "p99": 0,
+      "max": 223.426795,
+      "min": 6.270424
+    },
+    "throughput_metrics": {
+      "total_requests": 6280,
+      "requests_per_second": 20.77158398556031,
+      "successful_requests": 3041,
+      "failed_requests": 3239,
+      "success_rate": "48.42"
+    },
+    "resource_usage": {
+      "data_received_mb": "2518.48",
+      "data_sent_kb": "726.64",
+      "avg_response_size": 420193.9942675159,
+      "total_data_transfer_mb": "2519.19"
+    },
+    "custom_metrics": {
+      "detailed_response_time_p95": 14,
+      "estimated_memory_usage_mb": "0.81",
+      "estimated_cpu_usage_percent": "2.24",
+      "active_connections": 6280
+    }
+  },
+  "rnf10_validation": {
+    "metrics_collection_successful": true,
+    "performance_analysis_complete": true,
+    "thresholds_evaluated": true,
+    "response_time_p95_target": true,
+    "throughput_target": true,
+    "system_stability": false
+  }
+}

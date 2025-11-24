@@ -1,0 +1,141 @@
+######################################### ms_user
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-user
+  namespace: apps
+spec:
+  replicas: 12
+  selector:
+    matchLabels:
+      app: ms-user
+  template:
+    metadata:
+      labels:
+        app: ms-user
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 2 ### allows for uneven distribution while scaling
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: ms-user
+      containers:
+        - name: ms-user
+          image: t11m7g4/ms_user:v1 ############# imagem do ms e versão da imagem (default registry é o docker hub)
+          imagePullPolicy: Always ## always pull newest image from dockerhub
+          ports:
+            - containerPort: 8081
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-user
+  namespace: apps
+spec:
+  selector:
+    app: ms-user
+  ports:
+    - port: 80
+      targetPort: 8081
+--- ######################################### ms-events
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-events
+  namespace: apps
+spec:
+  replicas: 12
+  selector:
+    matchLabels:
+      app: ms-events
+  template:
+    metadata:
+      labels:
+        app: ms-events
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 2
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: ms-events
+      containers:
+        - name: ms-events
+          image: t11m7g4/ms_events:v1 ############# imagem do ms e versão da imagem (default registry é o docker hub)
+          imagePullPolicy: Always ##
+          ports:
+            - containerPort: 8082
+--- 
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-events
+  namespace: apps
+spec:
+  selector:
+    app: ms-events
+  ports:
+    - port: 80
+      targetPort: 8082
+--- ######################################### ms-notifications
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-notifications
+  namespace: apps
+spec:
+  replicas: 12
+  selector:
+    matchLabels:
+      app: ms-notifications
+  template:
+    metadata:
+      labels:
+        app: ms-notifications
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 2
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: ms-notifications
+      containers:
+        - name: ms-notifications
+          image: t11m7g4/ms_notifications:v1 ############# imagem do ms e versão da imagem (default registry é o docker hub)
+          imagePullPolicy: Always ##
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-notifications
+  namespace: apps
+spec:
+  selector:
+    app: ms-notifications
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-service
+  namespace: apps
+spec:
+  type: ExternalName
+  externalName: prometheus-grafana.monitoring.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-service
+  namespace: apps
+spec:
+  type: ExternalName
+  externalName: prometheus-operated.monitoring.svc.cluster.local

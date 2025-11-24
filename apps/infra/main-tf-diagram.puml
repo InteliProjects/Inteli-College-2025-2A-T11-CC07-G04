@@ -1,0 +1,122 @@
+@startuml main_tf_infra
+' This PlantUML diagram represents the infrastructure defined in apps/infra/main.tf
+' Rendering to PNG: running PlantUML will produce main_tf_infra.png
+
+skinparam backgroundColor #ffffff
+skinparam componentStyle rectangle
+left to right direction
+
+legend right
+  AWS Infra from Terraform main.tf:
+  VPC, Subnets, IGW, NAT, RouteTables
+  ALB, TargetGroup, Listener
+  ASG -> EC2 App instances
+  Bastion, k6/Grafana (with EIP)
+  DynamoDB tables
+  SQS queues + DLQs
+  SNS Topic
+  S3 Frontend Website
+  CloudWatch Logs + Alarms
+endlegend
+
+package "AWS Account (us-east-1)" {
+  frame "VPC 10.0.0.0/16" as vpc {
+    rectangle "Internet Gateway (igw)\naws_internet_gateway.igw" as igw
+    node "Public Subnet A (10.0.1.0/24)\naws_subnet.public" as pub1
+    node "Public Subnet B (10.0.3.0/24)\naws_subnet.public2" as pub2
+    node "Private Subnet A (10.0.2.0/24)\naws_subnet.private" as priv1
+
+    component "NAT Gateway\naws_nat_gateway.nat" as nat
+    component "Route Table Public\naws_route_table.rt_public" as rtp
+    component "Route Table Private\naws_route_table.rt_private" as rtv
+
+    ' Route associations (schematic)
+    pub1 -down- rtp
+    pub2 -down- rtp
+    priv1 -down- rtv
+
+    ' Internet routing
+    rtp --> igw : 0.0.0.0/0
+    rtv --> nat : 0.0.0.0/0
+
+    ' ALB and SGs
+    component "ALB\naws_lb.alb" as alb
+    component "ALB SG\naws_security_group.alb_sg" as sg_alb
+    component "App SG\naws_security_group.app_sg" as sg_app
+
+    pub1 -- alb
+    pub2 -- alb
+    sg_alb -[dashed]- alb
+
+    component "Target Group\naws_lb_target_group.tg" as tg
+    alb --> tg : forward HTTP:80
+
+    ' ASG and app instances
+    component "Launch Template\naws_launch_template.app_lt" as lt
+    component "Auto Scaling Group\naws_autoscaling_group.app_asg" as asg
+    component "ASG Policy CPU 70%\naws_autoscaling_policy.cpu_target" as asgpol
+    tg --> asg
+    asg -[dashed]-> asgpol
+    lt --> asg
+    sg_app -[dashed]- asg
+
+    ' Bastion and k6 in public subnet
+    node "Bastion EC2\naws_instance.bastion" as bastion
+    component "EIP Bastion\naws_eip.bastion_eip" as eip_b
+    node "k6/Grafana EC2\naws_instance.k6" as k6
+    component "EIP k6\naws_eip.k6_eip" as eip_k6
+
+    pub1 -- bastion
+    pub1 -- k6
+    eip_b --> bastion
+    eip_k6 --> k6
+
+    ' NAT placed in public subnet
+    pub1 -- nat
+  }
+
+  ' Data and messaging (regional/global)
+  package "Data & Messaging" {
+    database "DynamoDB tables\nusers, events, tickets" as dynamo
+    component "SQS notification\n+ DLQ" as sqs_notif
+    component "SQS payment\n+ DLQ" as sqs_pay
+    component "SQS order\n+ DLQ" as sqs_order
+    component "SNS Topic\na ws_sns_topic.event_notifications" as sns
+  }
+
+  ' Observability
+  package "Observability" {
+    component "CloudWatch Log Groups\napp, bastion, k6" as cwl
+    component "Alarms\nALB 5xx, SQS Oldest" as alarms
+  }
+
+  ' Frontend
+  package "Frontend" {
+    component "S3 Bucket Website\naws_s3_bucket.frontend\n+ website config/policy" as s3
+    note right of s3
+      Public read policy enabled\n      Website endpoint output
+    end note
+  }
+}
+
+' High-level flows
+alb --> asg : HTTP 80 traffic
+bastion .. vpc : SSH (debug)
+k6 .. alb : Load tests HTTP
+alarms --> sns : notify events
+cwl .. asg
+cwl .. bastion
+cwl .. k6
+
+' Outputs (notes)
+note bottom of alb
+  outputs:\n  - alb_dns
+end note
+note bottom of s3
+  outputs:\n  - s3_frontend_bucket\n  - s3_website_url
+end note
+note bottom of sns
+  outputs:\n  - sns_topic_arn
+end note
+
+@enduml

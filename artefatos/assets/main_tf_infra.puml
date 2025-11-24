@@ -1,0 +1,82 @@
+@startuml main_tf_infra
+scale 1600x1600
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam rectangle {
+  BorderColor #0A4F8A
+  FontSize 12
+}
+skinparam frame {
+  BorderColor #555555
+  FontStyle bold
+}
+skinparam componentStyle rectangle
+
+' Diagrama derivado de apps/infra/main.tf (somente componentes, sem setas conforme solicitado)
+
+frame "AWS Region: us-east-1" {
+  frame "VPC 10.0.0.0/16" {
+    frame "Public Subnet AZ1 10.0.1.0/24" {
+      component "ALB\napps-alb\nListener :80\nTarget Group apps-tg\nHealth Path /events/v1/health-check" as ALB
+      component "EC2 k3s_server\nInstance: t3.small\nAMI: ami-05e8c1b25f3096246" as K3SServer
+      component "EC2 Bastion\nk6 / Grafana / InfluxDB\nInstance: t3.small" as Bastion
+      component "Workers ASG (AZ1)\nLaunch Template: workers-lt\nInstances t3.small\nMin 2 / Desired 2 / Max 4" as AsgAz1
+    }
+    frame "Public Subnet AZ2 10.0.2.0/24" {
+      component "Workers ASG (AZ2)\nLaunch Template: workers-lt\nInstances t3.small" as AsgAz2
+    }
+  }
+}
+
+frame "Kubernetes (k3s) Cluster" {
+  frame "Namespace: apps" {
+    rectangle "Deployment usermicroservice\nReplicas: 2\nService: ClusterIP:80->8081" as DUser
+    rectangle "Deployment ms-events\nReplicas: 2\nService: ClusterIP:80->8082" as DEvents
+    rectangle "Deployment ms-notifications\nReplicas: 2\nService: ClusterIP:80->8080" as DNotif
+    rectangle "Ingress NGINX\nPaths: /users /events /notify\nNodePort:30080" as Ingress
+  }
+}
+
+frame "Data Layer" {
+  database "DynamoDB\nTable: User" as TUser
+  database "DynamoDB\nTable: Events" as TEvents
+  database "DynamoDB\nTable: Tickets" as TTickets
+}
+
+frame "Storage & Static Web" {
+  component "S3 Bucket\nFrontend (Website Hosting)" as S3Front
+  component "S3 Bucket\nALB Logs" as S3Logs
+}
+
+frame "Observability" {
+  component "SNS Topic\ncloudwatch-alarms-topic" as SnsTopic
+  component "CloudWatch Alarms\nCPU 25% / 50% / 70%" as CwAlarms
+  component "CloudWatch Dashboard\nPulseStage-Dashboard" as CwDash
+}
+
+note as N1
+Este arquivo representa apenas os componentes principais
+(definidos no Terraform) sem relacionamentos gráficos
+(setas) conforme instrução.
+end note
+
+' Conexões (somente linhas, sem setas)
+ALB -- Ingress
+Ingress -- DUser
+Ingress -- DEvents
+Ingress -- DNotif
+K3SServer -- AsgAz1
+K3SServer -- AsgAz2
+AsgAz1 -- ALB
+AsgAz2 -- ALB
+Bastion -- CwDash
+CwDash -- CwAlarms
+CwAlarms -- SnsTopic
+TUser -- DUser
+TEvents -- DEvents
+TTickets -- DEvents
+S3Logs -- ALB
+S3Front -- ALB
+
+@enduml

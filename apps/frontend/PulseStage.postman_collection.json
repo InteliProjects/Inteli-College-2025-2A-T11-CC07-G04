@@ -1,0 +1,145 @@
+{
+	"info": {
+		"_postman_id": "afef2c0a-60f8-4eee-9735-1a236464065c",
+		"name": "PulseStage",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "17183224"
+	},
+	"item": [
+		{
+			"name": "ms_users",
+			"item": [
+				{
+					"name": "CreateUser",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"birthdate\": \"1990-01-01T00:00:00Z\",\n  \"cpf\": \"12345678900\",\n  \"email\": \"user@example.com\",\n  \"name\": \"John Doe\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": "http://ec2-54-166-226-90.compute-1.amazonaws.com/user"
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "http://ec2-54-166-226-90.compute-1.amazonaws.com/auth/login"
+					},
+					"response": []
+				},
+				{
+					"name": "Auth/Me",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJlbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJleHAiOjE3NTcwMTc5NDEsImlhdCI6MTc1NjkzMTU0MX0.qa4l7_Z21obW1u-HMEr_L_lt_nhE18N4tew5RXrSNvo"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "http://ec2-54-166-226-90.compute-1.amazonaws.com/auth/me"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "ms_events",
+			"item": [
+				{
+					"name": "CreateEvent",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Response status code is 200\", function () {",
+									"    pm.expect(pm.response.code).to.equal(200);",
+									"});",
+									"",
+									"",
+									"pm.test(\"Response has required fields: Name and Age\", function () {",
+									"    const responseData = pm.response.json();",
+									"    ",
+									"    pm.expect(responseData).to.be.an('object');",
+									"    pm.expect(responseData).to.have.all.keys('Name', 'Age');",
+									"});",
+									"",
+									"",
+									"pm.test(\"Name must be a non-empty string\", function () {",
+									"    const responseData = pm.response.json();",
+									"    ",
+									"    pm.expect(responseData).to.be.an('object');",
+									"    pm.expect(responseData.Name).to.exist.and.to.be.a('string').and.to.have.lengthOf.at.least(1, \"Name should not be empty\");",
+									"});",
+									"",
+									"",
+									"pm.test(\"Age must be a positive integer\", function () {",
+									"    const responseData = pm.response.json();",
+									"    ",
+									"    pm.expect(responseData).to.be.an('object');",
+									"    pm.expect(responseData.Age).to.be.a('number').and.to.be.above(0, \"Age should be a positive integer\");",
+									"});",
+									"",
+									"",
+									"pm.test(\"Response time is less than 200ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(200);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Show do Milhão\",\n    \"description\": \"Inteli Academy da muita aula de IA\",\n    \"date\": \"2025-08-28T12:00:12Z\",\n    \"is_public_location\": true,\n    \"location\": {\n        \"latitude\": -23.555974,\n        \"longitude\": -46.733739,\n        \"address\": \"Av. Prof. Almeida Prado\",\n        \"city\": \"São Paulo\",\n        \"state\": \"São Paulo\",\n        \"country\": \"Brazil\",\n        \"postal_code\": \"05510021\",\n        \"note\": \"Ateliê 11\",\n        \"number\": \"520\",\n        \"complement\": \"\"\n    },\n    \"tags\": [\"IA\", \"MACHINE LEARNING\", \"DEEP LEARNING\"],\n    \"its_public\": true,\n    \"organizer_id\": \"2\",\n    \"guest_list\": [],\n    \"attendees\": null,\n    \"is_public_attendees\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "http://ec2-54-166-226-90.compute-1.amazonaws.com/v1/event"
+					},
+					"response": []
+				},
+				{
+					"name": "GetEventDetails",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "http://ec2-54-166-226-90.compute-1.amazonaws.com/event"
+					},
+					"response": []
+				},
+				{
+					"name": "GetAllEvents",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "http://ec2-54-166-226-90.compute-1.amazonaws.com/v1/event/7e6aced5-835d-4d87-ab4b-99e385dffb20"
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,51 @@
+grafana:
+  adminPassword: admin
+  ingress:
+    enabled: false
+    ingressClassName: nginx
+    hosts:
+      - "*.local"
+    path: /
+  
+  grafana.ini:
+    server:
+      root_url: /grafana/
+      serve_from_sub_path: true
+
+  # Enable default dashboards
+  defaultDashboardsEnabled: true
+
+  # Add the Node Exporter Full dashboard
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+      - name: 'default'
+        orgId: 1
+        folder: ''
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards/default
+
+  dashboards:
+    default:
+      # Source: https://grafana.com/grafana/dashboards/1860-node-exporter-full/
+      node-exporter:
+        gnetId: 1860
+        revision: 33
+        datasource: Prometheus
+
+prometheus:
+  prometheusSpec:
+    # Use a persistent volume for Prometheus data
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+    # Keep data for 7 days
+    retention: 7d

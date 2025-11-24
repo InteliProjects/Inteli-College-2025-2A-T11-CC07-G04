@@ -1,0 +1,410 @@
+{
+    "schemes": [
+        "http",
+        "https"
+    ],
+    "swagger": "2.0",
+    "info": {
+        "description": "Microservice responsável pelo gerenciamento e envio de notificações por email. Permite criar, listar, agendar e acompanhar o status das notificações enviadas.",
+        "title": "API de Notificações por Email",
+        "termsOfService": "http://swagger.io/terms/",
+        "contact": {
+            "name": "Suporte da API",
+            "url": "http://www.swagger.io/support",
+            "email": "suporte@empresa.com"
+        },
+        "license": {
+            "name": "Apache 2.0",
+            "url": "http://www.apache.org/licenses/LICENSE-2.0.html"
+        },
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/",
+    "paths": {
+        "/v1/health-check": {
+            "get": {
+                "description": "Retorna o status de funcionamento do microservice de notificações, indicando se está operacional e pronto para receber requisições",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Verificação de saúde da aplicação",
+                "responses": {
+                    "200": {
+                        "description": "Serviço funcionando normalmente",
+                        "schema": {
+                            "$ref": "#/definitions/health_check.HealthCheck"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/notification": {
+            "get": {
+                "description": "Retorna uma lista paginada de notificações com filtros opcionais por status",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Listar notificações",
+                "parameters": [
+                    {
+                        "type": "array",
+                        "items": {
+                            "enum": [
+                                "PENDING",
+                                "SENT",
+                                "FAILED"
+                            ],
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "example": "PENDING,SENT",
+                        "description": "Filtrar por status da notificação",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 10,
+                        "description": "Número máximo de resultados por página",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 0,
+                        "description": "Número de registros a pular (paginação)",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de notificações encontradas",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/notification.EmailNotification"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Parâmetros de consulta inválidos",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Erro interno do servidor",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Cria uma nova notificação de email que pode ser enviada imediatamente ou agendada para envio posterior",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Criar nova notificação por email",
+                "parameters": [
+                    {
+                        "description": "Dados da notificação",
+                        "name": "notification",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/notification.CreateNotificationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Notificação criada com sucesso",
+                        "schema": {
+                            "$ref": "#/definitions/notification.CreateNotificationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Dados inválidos fornecidos",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Erro interno do servidor",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/notification/{id}": {
+            "get": {
+                "description": "Retorna os dados completos de uma notificação específica pelo seu ID",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Buscar notificação por ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 42,
+                        "description": "ID da notificação",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dados da notificação encontrada",
+                        "schema": {
+                            "$ref": "#/definitions/notification.EmailNotification"
+                        }
+                    },
+                    "400": {
+                        "description": "ID inválido fornecido",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Notificação não encontrada",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Erro interno do servidor",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "health_check.HealthCheck": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "example": "OK"
+                }
+            }
+        },
+        "notification.CreateNotificationRequest": {
+            "type": "object",
+            "required": [
+                "subject",
+                "text",
+                "to"
+            ],
+            "properties": {
+                "bcc": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "auditoria@empresa.com"
+                    ]
+                },
+                "cc": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "vendas@empresa.com"
+                    ]
+                },
+                "idempotency_key": {
+                    "type": "string",
+                    "example": "order-12345-confirmation"
+                },
+                "send_at": {
+                    "type": "string",
+                    "example": "2025-08-29T10:30:00Z"
+                },
+                "subject": {
+                    "type": "string",
+                    "example": "Confirmação de Pedido #12345"
+                },
+                "text": {
+                    "type": "string",
+                    "example": "Olá João, seu pedido foi confirmado e será entregue em 2 dias úteis."
+                },
+                "to": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "joao.silva@email.com",
+                        "cliente@empresa.com"
+                    ]
+                }
+            }
+        },
+        "notification.CreateNotificationResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                }
+            }
+        },
+        "notification.EmailNotification": {
+            "type": "object",
+            "properties": {
+                "bcc": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "auditoria@empresa.com"
+                    ]
+                },
+                "cc": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "vendas@empresa.com"
+                    ]
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2025-08-29T10:30:00Z"
+                },
+                "error": {
+                    "type": "string",
+                    "example": ""
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "message_status": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/notification.Status"
+                        }
+                    ],
+                    "example": "SENT"
+                },
+                "provider_message_id": {
+                    "type": "string",
+                    "example": "msg_12345abcdef"
+                },
+                "scheduled_at": {
+                    "type": "string",
+                    "example": "2025-08-29T10:30:00Z"
+                },
+                "sent_at": {
+                    "type": "string",
+                    "example": "2025-08-29T10:32:15Z"
+                },
+                "subject": {
+                    "type": "string",
+                    "example": "Confirmação de Pedido #12345"
+                },
+                "text": {
+                    "type": "string",
+                    "example": "Olá João, seu pedido foi confirmado e será entregue em 2 dias úteis."
+                },
+                "to": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "joao.silva@email.com",
+                        "cliente@empresa.com"
+                    ]
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2025-08-29T10:32:15Z"
+                }
+            }
+        },
+        "notification.Status": {
+            "type": "string",
+            "enum": [
+                "PENDING",
+                "SENT",
+                "FAILED"
+            ],
+            "x-enum-comments": {
+                "StatusFailed": "@Description Falha no envio da notificação",
+                "StatusPending": "@Description Notificação criada e aguardando envio",
+                "StatusSent": "@Description Notificação enviada com sucesso"
+            },
+            "x-enum-descriptions": [
+                "@Description Notificação criada e aguardando envio",
+                "@Description Notificação enviada com sucesso",
+                "@Description Falha no envio da notificação"
+            ],
+            "x-enum-varnames": [
+                "StatusPending",
+                "StatusSent",
+                "StatusFailed"
+            ]
+        }
+    },
+    "tags": [
+        {
+            "description": "Operações relacionadas ao gerenciamento de notificações por email",
+            "name": "Notifications"
+        },
+        {
+            "description": "Verificação de saúde da aplicação",
+            "name": "Health"
+        }
+    ]
+}

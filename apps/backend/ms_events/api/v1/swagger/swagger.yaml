@@ -1,0 +1,135 @@
+basePath: /
+definitions:
+  event.CreateEventRepositoryDto:
+    properties:
+      date:
+        type: string
+      description:
+        type: string
+      guest_list:
+        items:
+          type: integer
+        type: array
+      is_public_attendees:
+        type: boolean
+      is_public_location:
+        type: boolean
+      its_public:
+        type: boolean
+      location:
+        type: object
+        x-go-type: ms_events/internal/domain/value-object.EventLocation
+      name:
+        type: string
+      organizer_id:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+    type: object
+  health_check.HealthCheck:
+    properties:
+      status:
+        type: string
+    type: object
+  middleware.CustomError:
+    properties:
+      code:
+        type: string
+      data: {}
+      detailsMessage:
+        items:
+          type: string
+        type: array
+      message:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: This API provides endpoints for managing events in the PulseStage application.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: PulseStage Events Microservice API
+  version: "1.0"
+paths:
+  /v1/event:
+    post:
+      consumes:
+      - application/json
+      description: Cria um novo evento com os dados fornecidos
+      parameters:
+      - description: Dados do evento
+        in: body
+        name: requestBody
+        required: true
+        schema:
+          $ref: '#/definitions/event.CreateEventRepositoryDto'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: ID do evento criado
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Erro de validação ou requisição
+          schema:
+            $ref: '#/definitions/middleware.CustomError'
+        "500":
+          description: Erro interno do servidor
+          schema:
+            $ref: '#/definitions/middleware.CustomError'
+      summary: Cria um novo evento
+      tags:
+      - event
+  /v1/event/{eventId}:
+    get:
+      description: Retorna os detalhes de um evento pelo seu ID
+      parameters:
+      - description: ID do evento
+        in: path
+        name: eventId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Detalhes do evento
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Erro de requisição
+          schema:
+            $ref: '#/definitions/middleware.CustomError'
+        "500":
+          description: Erro interno do servidor
+          schema:
+            $ref: '#/definitions/middleware.CustomError'
+      summary: Busca detalhes de um evento
+      tags:
+      - event
+  /v1/health-check:
+    get:
+      description: Testa se a API está viva
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/health_check.HealthCheck'
+      summary: Retorna o status do serviço
+      tags:
+      - health
+swagger: "2.0"

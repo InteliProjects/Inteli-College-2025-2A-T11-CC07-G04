@@ -1,0 +1,86 @@
+@startuml
+title Diagrama de Implantação – Plataforma de Ingressos (UML)
+
+skinparam shadowing false
+skinparam rectangleStyle rounded
+skinparam defaultTextAlignment center
+
+actor "Usuário" as user
+
+node "Internet" as internet {
+  node "<<DNS>> Route 53" as r53
+}
+
+node "AWS Region" as region {
+  node "VPC (10.0.0.0/16)" as vpc {
+
+    node "Sub-rede Pública" as pub {
+      node "<<LoadBalancer>> ALB" as alb
+      node "<<EC2>> Front-end" as ec2_front {
+        artifact "Web Application\n(Nginx + SPA)" as webapp
+      }
+    }
+
+    node "Sub-rede Privada" as priv {
+      node "<<EC2>> Back-end\n(Microservices)" as ec2_ms {
+        node "<<Kubernetes/Docker>> Cluster" as k8s {
+          artifact "User Service" as svc_user
+          artifact "Events Service" as svc_events
+          artifact "Tickets Service" as svc_tickets
+          artifact "Notification Service" as svc_notify
+          artifact "Payment Service" as svc_payment
+        }
+      }
+
+      node "Mensageria" as messaging {
+        node "<<Queue>> SQS Notification" as sqs_notify
+        node "<<Topic>> SNS Event Notifications" as sns_events
+        node "<<Queue>> SQS Payment" as sqs_payment
+        node "<<Queue>> SQS Order" as sqs_order
+      }
+
+      node "Bancos de Dados" as dbs {
+        node "<<NoSQL>> DynamoDB: User" as ddb_user
+        node "<<NoSQL>> DynamoDB: Events" as ddb_events
+        node "<<NoSQL>> DynamoDB: Tickets" as ddb_tickets
+      }
+    }
+
+    node "<<Storage>> S3" as s3
+    node "<<API Gateway>>" as apigw
+  }
+
+  note right of vpc
+    <<securityGroup>> Security Groups
+    <<iam>> IAM Roles & Policies
+    <<monitoring>> CloudWatch (logs/métricas)
+  end note
+}
+
+' --- Fluxo/Dependências ---
+
+user -- r53 : Resolução DNS\nHTTP/HTTPS
+user -- alb : HTTP/HTTPS
+alb -- ec2_front : Tráfego Web
+webapp -- apigw : /api/*
+
+apigw -- svc_user
+apigw -- svc_events
+apigw -- svc_tickets
+apigw -- svc_notify
+apigw -- svc_payment
+
+webapp .. s3 : assets/uploads (GET/PUT)
+svc_user -- ddb_user
+svc_events -- ddb_events
+svc_tickets -- ddb_tickets
+
+svc_notify -- sns_events : publish
+sns_events -- sqs_notify : subscription
+svc_payment -- sqs_payment : enqueue
+svc_events -- sqs_order : enqueue
+
+' (opcional) serviços também usam S3
+svc_events .. s3 : leitura/gravação
+svc_tickets .. s3
+@enduml
